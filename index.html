@@ -1,0 +1,188 @@
+
+YESSS 🔥😎
+Let’s replace the cube player with a 3D running man model.
+
+We’ll load a free 3D character (GLB model) and use it instead of the box.
+
+🏃 3D RUNNING MAN VERSION
+
+Below is your UPDATED full code.
+
+✅ Removes cube
+✅ Loads 3D character
+✅ Keeps jump
+✅ Keeps coins + obstacles
+✅ Real 3D model
+
+🎮 REPLACE YOUR FILE WITH THIS:
+<!DOCTYPE html>
+<html>
+<head>
+    <title>3D Subway Runner</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: black; }
+        #score {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-family: Arial;
+            font-size: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="score">Score: 0</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128/examples/js/loaders/GLTFLoader.js"></script>
+
+<script>
+let scene = new THREE.Scene();
+let camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+let renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// LIGHT
+let light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(0,10,10);
+scene.add(light);
+
+// ROAD
+let roadGeometry = new THREE.PlaneGeometry(10, 200);
+let roadMaterial = new THREE.MeshPhongMaterial({color: 0x333333});
+let road = new THREE.Mesh(roadGeometry, roadMaterial);
+road.rotation.x = -Math.PI/2;
+scene.add(road);
+
+camera.position.set(0,5,10);
+
+// PLAYER MODEL
+let player;
+let mixer;
+let clock = new THREE.Clock();
+
+let loader = new THREE.GLTFLoader();
+loader.load(
+    "https://threejs.org/examples/models/gltf/RobotExpressive/RobotExpressive.glb",
+    function(gltf){
+        player = gltf.scene;
+        player.scale.set(0.5,0.5,0.5);
+        player.position.y = 0.5;
+        scene.add(player);
+
+        mixer = new THREE.AnimationMixer(player);
+        let action = mixer.clipAction(gltf.animations[0]);
+        action.play();
+    }
+);
+
+let lanes = [-2, 0, 2];
+let currentLane = 1;
+let velocityY = 0;
+let gravity = -0.01;
+let jumping = false;
+
+let obstacles = [];
+let coins = [];
+let speed = 0.3;
+let score = 0;
+
+// CONTROLS
+document.addEventListener("keydown", (e) => {
+    if(!player) return;
+
+    if(e.key === "ArrowLeft" && currentLane > 0) currentLane--;
+    if(e.key === "ArrowRight" && currentLane < 2) currentLane++;
+    if(e.key === "ArrowUp" && !jumping){
+        velocityY = 0.2;
+        jumping = true;
+    }
+});
+
+// SPAWN OBSTACLE
+function spawnObstacle(){
+    let geometry = new THREE.BoxGeometry(1,1,1);
+    let material = new THREE.MeshPhongMaterial({color: 0xff0000});
+    let obstacle = new THREE.Mesh(geometry, material);
+    obstacle.position.set(lanes[Math.floor(Math.random()*3)],0.5,-100);
+    scene.add(obstacle);
+    obstacles.push(obstacle);
+}
+
+// SPAWN COIN
+function spawnCoin(){
+    let geometry = new THREE.CylinderGeometry(0.4,0.4,0.1,32);
+    let material = new THREE.MeshPhongMaterial({color: 0xffd700});
+    let coin = new THREE.Mesh(geometry, material);
+    coin.rotation.x = Math.PI/2;
+    coin.position.set(lanes[Math.floor(Math.random()*3)],0.5,-100);
+    scene.add(coin);
+    coins.push(coin);
+}
+
+// GAME LOOP
+function animate(){
+    requestAnimationFrame(animate);
+
+    let delta = clock.getDelta();
+    if(mixer) mixer.update(delta);
+
+    if(player){
+        player.position.x = lanes[currentLane];
+
+        velocityY += gravity;
+        player.position.y += velocityY;
+
+        if(player.position.y <= 0.5){
+            player.position.y = 0.5;
+            jumping = false;
+        }
+
+        // Obstacles
+        obstacles.forEach((ob, index)=>{
+            ob.position.z += speed;
+
+            if(ob.position.distanceTo(player.position) < 1){
+                alert("Game Over! Score: " + score);
+                location.reload();
+            }
+
+            if(ob.position.z > 10){
+                scene.remove(ob);
+                obstacles.splice(index,1);
+            }
+        });
+
+        // Coins
+        coins.forEach((coin,index)=>{
+            coin.position.z += speed;
+            coin.rotation.z += 0.1;
+
+            if(coin.position.distanceTo(player.position) < 1){
+                score += 10;
+                document.getElementById("score").innerText = "Score: " + score;
+                scene.remove(coin);
+                coins.splice(index,1);
+            }
+
+            if(coin.position.z > 10){
+                scene.remove(coin);
+                coins.splice(index,1);
+            }
+        });
+    }
+
+    renderer.render(scene, camera);
+}
+
+setInterval(spawnObstacle, 1500);
+setInterval(spawnCoin, 1000);
+
+animate();
+</script>
+
+</body>
+</html>
